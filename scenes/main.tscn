@@ -1,8 +1,7 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/images/korean-bbq-table-background.png" id="2_background"]
-[ext_resource type="Texture2D" path="res://assets/images/samgyeopsal-sprites-transparent.png" id="3_meat_sheet"]
 
 [sub_resource type="StyleBoxFlat" id="Style_station"]
 bg_color = Color(0.17, 0.075, 0.05, 0.86)
@@ -114,16 +113,6 @@ corner_radius_top_left = 3
 corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
-
-[sub_resource type="AtlasTexture" id="Atlas_raw"]
-atlas = ExtResource("3_meat_sheet")
-region = Rect2(0, 70, 543, 584)
-
-[sub_resource type="AtlasTexture" id="Atlas_cooked"]
-atlas = ExtResource("3_meat_sheet")
-region = Rect2(1086, 70, 543, 584)
-
-[sub_resource type="StyleBoxEmpty" id="Style_empty"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -270,14 +259,6 @@ layout_mode = 2
 size_flags_vertical = 3
 theme_override_styles/panel = SubResource("Style_tray")
 
-[node name="Meat" type="TextureRect" parent="SafeArea/Layout/Board/TrayStation/Content/Tray"]
-custom_minimum_size = Vector2(180, 115)
-layout_mode = 2
-mouse_filter = 2
-texture = SubResource("Atlas_raw")
-expand_mode = 1
-stretch_mode = 5
-
 [node name="GrillZone" type="VBoxContainer" parent="SafeArea/Layout/Board"]
 layout_mode = 2
 size_flags_horizontal = 3
@@ -331,9 +312,13 @@ theme_override_font_sizes/font_size = 27
 text = "━━━━━━━━━━━━━━━━━━"
 horizontal_alignment = 1
 
-[node name="Hint" type="Label" parent="SafeArea/Layout/Board/GrillZone/Grill/Inset/Surface/SurfaceLayout"]
+[node name="MeatSlot" type="CenterContainer" parent="SafeArea/Layout/Board/GrillZone/Grill/Inset/Surface/SurfaceLayout"]
+custom_minimum_size = Vector2(200, 130)
 layout_mode = 2
 size_flags_vertical = 3
+
+[node name="Hint" type="Label" parent="SafeArea/Layout/Board/GrillZone/Grill/Inset/Surface/SurfaceLayout"]
+layout_mode = 2
 theme_override_colors/font_color = Color(0.79, 0.59, 0.48, 1)
 theme_override_font_sizes/font_size = 16
 text = "여기에 고기를 올리세요"
@@ -378,15 +363,6 @@ theme_override_styles/panel = SubResource("Style_plate")
 layout_mode = 2
 alignment = 1
 
-[node name="Meat" type="TextureRect" parent="SafeArea/Layout/Board/PlateStation/Content/Plate/PlateLayout"]
-custom_minimum_size = Vector2(150, 95)
-layout_mode = 2
-mouse_filter = 2
-texture = SubResource("Atlas_cooked")
-expand_mode = 1
-stretch_mode = 5
-modulate = Color(1, 1, 1, 0.34)
-
 [node name="Message" type="Label" parent="SafeArea/Layout/Board/PlateStation/Content/Plate/PlateLayout"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.49, 0.38, 0.32, 1)
@@ -427,5 +403,4 @@ theme_override_styles/normal = SubResource("Style_button")
 theme_override_styles/hover = SubResource("Style_button_hover")
 theme_override_styles/pressed = SubResource("Style_button")
 text = "게임 시작"
-disabled = true
-tooltip_text = "게임 규칙은 다음 구현 단계에서 연결됩니다."
+tooltip_text = "한 점 굽기 연습을 시작합니다."

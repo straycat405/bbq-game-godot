@@ -1,0 +1,13 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/meat.gd" id="1_script"]
+[ext_resource type="SpriteFrames" path="res://assets/images/meat_frames.tres" id="2_frames"]
+
+[node name="Meat" type="TextureRect"]
+custom_minimum_size = Vector2(180, 115)
+mouse_default_cursor_shape = 2
+texture_filter = 1
+expand_mode = 1
+stretch_mode = 5
+script = ExtResource("1_script")
+frames = ExtResource("2_frames")
