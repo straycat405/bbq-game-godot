@@ -1,0 +1,42 @@
+[gd_resource type="SpriteFrames" load_steps=6 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/images/samgyeopsal-sprites-transparent.png" id="1_sheet"]
+
+[sub_resource type="AtlasTexture" id="Atlas_raw"]
+atlas = ExtResource("1_sheet")
+region = Rect2(0, 0, 543, 724)
+
+[sub_resource type="AtlasTexture" id="Atlas_light"]
+atlas = ExtResource("1_sheet")
+region = Rect2(543, 0, 543, 724)
+
+[sub_resource type="AtlasTexture" id="Atlas_done"]
+atlas = ExtResource("1_sheet")
+region = Rect2(1086, 0, 543, 724)
+
+[sub_resource type="AtlasTexture" id="Atlas_burnt"]
+atlas = ExtResource("1_sheet")
+region = Rect2(1629, 0, 543, 724)
+
+[resource]
+animations = [{
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_raw")}],
+"loop": false,
+"name": &"raw",
+"speed": 1.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_light")}],
+"loop": false,
+"name": &"light",
+"speed": 1.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_done")}],
+"loop": false,
+"name": &"done",
+"speed": 1.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_burnt")}],
+"loop": false,
+"name": &"burnt",
+"speed": 1.0
+}]
