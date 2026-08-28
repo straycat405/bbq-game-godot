@@ -36,7 +36,10 @@ Godot 실행 파일이 PATH에 등록되어 있다면 다음 명령으로 판정
 ```powershell
 godot --headless --path . --script tests/test_game_rules.gd
 godot --headless --path . --script tests/test_vertical_slice.gd
+godot --headless --path . --script tests/test_drag_input.gd
 ```
+
+`test_drag_input.gd`는 실제 포인터 이벤트를 뷰포트에 넣어 드래그 경로 자체를 확인합니다. 터치는 `pointing/emulate_mouse_from_touch`로 같은 처리 경로를 타지만, headless 실행에는 입력을 전달할 DisplayServer가 없어 실제 기기나 브라우저에서 수동으로 확인해야 합니다.
 
 ## 화면 기준
 
