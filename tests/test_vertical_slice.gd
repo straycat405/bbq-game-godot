@@ -21,7 +21,9 @@ func _run() -> void:
 
 	var start_button := main.get_node("SafeArea/Layout/Footer/StartButton") as Button
 	var tray := main.get_node("SafeArea/Layout/Board/TrayStation/Content/Tray")
+	var grill_zone := main.get_node("SafeArea/Layout/Board/GrillZone/Grill/Inset/Surface") as DropZone
 	var meat_slot := main.get_node("SafeArea/Layout/Board/GrillZone/Grill/Inset/Surface/SurfaceLayout/MeatSlot")
+	var plate_zone := main.get_node("SafeArea/Layout/Board/PlateStation/Content/Plate") as DropZone
 	var plate_layout := main.get_node("SafeArea/Layout/Board/PlateStation/Content/Plate/PlateLayout")
 	var grill_hint := main.get_node("SafeArea/Layout/Board/GrillZone/Grill/Inset/Surface/SurfaceLayout/Hint") as Label
 	var plate_message := main.get_node("SafeArea/Layout/Board/PlateStation/Content/Plate/PlateLayout/Message") as Label
@@ -29,27 +31,42 @@ func _run() -> void:
 	var status_text := main.get_node("SafeArea/Layout/Footer/Status") as Label
 	var instruction_text := main.get_node("SafeArea/Layout/Footer/Hint") as Label
 
+	_expect(grill_zone != null, "grill surface is a drop zone")
+	_expect(plate_zone != null, "plate is a drop zone")
+
 	start_button.pressed.emit()
 	var first_meat := main.meat as Meat
 	_expect(first_meat != null, "start creates one meat")
 	_expect_equal(first_meat.get_parent(), tray, "new meat starts in tray")
 	_expect_equal(first_meat.state, Meat.STATE_TRAY, "new meat has tray state")
 	_expect(start_button.disabled, "start button disables while running")
+	_expect_equal(instruction_text.text, "트레이의 고기를 불판으로 드래그하세요", "start asks for a drag")
 
-	_send_mouse_button(first_meat, MOUSE_BUTTON_RIGHT)
-	_expect_equal(first_meat.get_parent(), meat_slot, "secondary input moves meat to dedicated grill slot")
+	_expect(not _drag(first_meat, plate_zone), "plate refuses raw tray meat")
+	_expect_equal(first_meat.get_parent(), tray, "refused drop leaves meat in tray")
+
+	_expect(_drag(first_meat, grill_zone), "grill accepts tray meat")
+	_expect_equal(first_meat.get_parent(), meat_slot, "dropping on the grill moves meat to its slot")
 	_expect_equal(first_meat.state, Meat.STATE_GRILL, "meat enters grill state")
 	_expect(first_meat.is_processing(), "grilling meat processes cooking delta")
 	_expect(not grill_hint.visible, "grill hint hides when occupied")
+	_expect_equal(first_meat.mouse_filter, Control.MOUSE_FILTER_STOP, "drag end restores meat input")
 
-	_send_mouse_button(first_meat, MOUSE_BUTTON_LEFT)
-	_expect_equal(first_meat.visible_face, Meat.FACE_B, "primary input flips to visible face B")
+	_send_click_release(first_meat)
+	_expect_equal(first_meat.visible_face, Meat.FACE_B, "tap on the grill flips to visible face B")
+
+	_expect(_drag(first_meat, grill_zone), "grill takes a meat dropped back onto itself")
+	_expect_equal(first_meat.visible_face, Meat.FACE_A, "re-dropping on the grill flips instead of moving")
+	_expect_equal(first_meat.get_parent(), meat_slot, "re-drop keeps meat on the grill")
+
 	first_meat.cook_a = 42.0
 	first_meat.cook_b = 66.0
-	_send_mouse_button(first_meat, MOUSE_BUTTON_RIGHT)
-	_expect_equal(first_meat.get_parent(), plate_layout, "secondary input serves grilled meat")
+	_expect(_drag(first_meat, plate_zone), "plate accepts grilled meat")
+	_expect_equal(first_meat.get_parent(), plate_layout, "dropping on the plate serves the meat")
 	_expect_equal(first_meat.state, Meat.STATE_SERVED, "served meat has served state")
 	_expect(not first_meat.is_processing(), "served meat stops processing")
+	_expect_equal(first_meat.mouse_filter, Control.MOUSE_FILTER_IGNORE, "served meat ignores input")
+	_expect_equal(first_meat.begin_drag(), {}, "served meat cannot be dragged again")
 	_expect_equal(main.score, 30, "perfect meat awards 30")
 	_expect_equal(score_text.text, "점수  30", "score label updates")
 	_expect(not start_button.disabled, "serve enables restart")
@@ -66,7 +83,7 @@ func _run() -> void:
 	_expect(grill_hint.visible, "restart restores grill hint")
 	_expect(plate_message.visible, "restart restores plate message")
 	_expect_equal(status_text.text, "트레이의 생고기가 준비됐어요", "restart resets status")
-	_expect_equal(instruction_text.text, "트레이 고기를 우클릭해 불판에 올리세요", "restart resets instructions")
+	_expect_equal(instruction_text.text, "트레이의 고기를 불판으로 드래그하세요", "restart resets instructions")
 	_expect(instruction_text.visible, "running instructions stay visible")
 	_expect(start_button.disabled, "restart disables button during new run")
 	_expect_equal(start_button.text, "연습 중", "restart resets button text")
@@ -78,10 +95,25 @@ func _run() -> void:
 	quit(failures)
 
 
-func _send_mouse_button(target: Meat, button: MouseButton) -> void:
+## Mirrors what the viewport does for a pointer drag: pick the meat up, ask the
+## zone whether it takes the payload, drop it there, then end the drag.
+func _drag(meat: Meat, zone: DropZone) -> bool:
+	var payload := meat.begin_drag()
+	if payload.is_empty():
+		return false
+	if meat.mouse_filter != Control.MOUSE_FILTER_IGNORE:
+		_fail("dragged meat must not block the zone under the pointer")
+	var accepted := zone._can_drop_data(Vector2.ZERO, payload)
+	if accepted:
+		zone._drop_data(Vector2.ZERO, payload)
+	meat.end_drag()
+	return accepted
+
+
+func _send_click_release(target: Meat) -> void:
 	var event := InputEventMouseButton.new()
-	event.button_index = button
-	event.pressed = true
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = false
 	target._gui_input(event)
 
 

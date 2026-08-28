@@ -1,7 +1,8 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/images/korean-bbq-table-background.png" id="2_background"]
+[ext_resource type="Script" path="res://scripts/drop_zone.gd" id="3_drop_zone"]
 
 [sub_resource type="StyleBoxFlat" id="Style_station"]
 bg_color = Color(0.17, 0.075, 0.05, 0.86)
@@ -298,7 +299,10 @@ theme_override_constants/margin_bottom = 18
 
 [node name="Surface" type="PanelContainer" parent="SafeArea/Layout/Board/GrillZone/Grill/Inset"]
 layout_mode = 2
+mouse_filter = 0
 theme_override_styles/panel = SubResource("Style_grill_inner")
+script = ExtResource("3_drop_zone")
+accepted_states = PackedStringArray("tray", "grill")
 
 [node name="SurfaceLayout" type="VBoxContainer" parent="SafeArea/Layout/Board/GrillZone/Grill/Inset/Surface"]
 layout_mode = 2
@@ -321,7 +325,7 @@ size_flags_vertical = 3
 layout_mode = 2
 theme_override_colors/font_color = Color(0.79, 0.59, 0.48, 1)
 theme_override_font_sizes/font_size = 16
-text = "여기에 고기를 올리세요"
+text = "여기로 고기를 드래그하세요"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -357,7 +361,10 @@ text = "잘 익은 고기를 담는 곳"
 [node name="Plate" type="PanelContainer" parent="SafeArea/Layout/Board/PlateStation/Content"]
 layout_mode = 2
 size_flags_vertical = 3
+mouse_filter = 0
 theme_override_styles/panel = SubResource("Style_plate")
+script = ExtResource("3_drop_zone")
+accepted_states = PackedStringArray("grill")
 
 [node name="PlateLayout" type="VBoxContainer" parent="SafeArea/Layout/Board/PlateStation/Content/Plate"]
 layout_mode = 2
