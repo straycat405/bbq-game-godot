@@ -34,6 +34,12 @@ func place(meat: Meat, at_position: Vector2) -> bool:
 	return true
 
 
+## Slides a meat that is already on the grill to another spot. Cooking carries
+## on untouched: moving a piece out of the way is not the same as placing it.
+func move(meat: Meat, at_position: Vector2) -> void:
+	_field.drop_at(meat, _to_field(at_position), DROP_GAP)
+
+
 func set_cook_rate(rate: float) -> void:
 	_cook_rate = rate
 	for meat in meats():
@@ -66,7 +72,8 @@ func clear() -> void:
 func accepts_state(state: String) -> bool:
 	if not super.accepts_state(state):
 		return false
-	# A meat already on the grill is being flipped, so it needs no new room.
+	# A meat already on the grill is only being flipped or moved, so it needs no
+	# new room.
 	if state == String(Meat.STATE_TRAY):
 		return has_room()
 	return true

@@ -46,7 +46,7 @@ func _run() -> void:
 	var first := _tray_meat(tray, 0)
 	_expect(_drag(first, grill), "the grill takes a raw meat")
 	_expect_equal(first.state, Meat.STATE_GRILL, "a dropped meat starts grilling")
-	_expect_equal(tray.count(), GameRules.TRAY_SIZE, "the tray refills after one is taken")
+	_expect_equal(tray.count(), GameRules.TRAY_SIZE - 1, "taking one leaves the rest of the plate")
 	_expect(not grill_hint.visible, "the grill hint hides once something is on it")
 	_expect(_inside_field(first), "a dropped meat stays inside the grill")
 	_expect_near(first.cook_rate, GameRules.COOK_RATE_NORMAL, "a placed meat takes the current heat")
@@ -62,6 +62,7 @@ func _run() -> void:
 	for i in GameRules.GRILL_SLOTS_WIDE - 1:
 		_expect(_drag(_tray_meat(tray, 0), grill), "the grill takes meat %d" % (i + 2))
 	_expect_equal(grill.meats().size(), GameRules.GRILL_SLOTS_WIDE, "the grill holds eight at once")
+	_expect_equal(tray.count(), GameRules.TRAY_SIZE, "emptying the tray brings out a whole new plate")
 	_expect(not grill.has_room(), "a full grill reports no room")
 	_expect(not _drag(_tray_meat(tray, 0), grill), "a full grill refuses another meat")
 	_expect_equal(tray.count(), GameRules.TRAY_SIZE, "a refused drop leaves the tray full")
@@ -155,6 +156,22 @@ func _run() -> void:
 	_expect(_center(near_meat).distance_to(_center(far_meat)) > 200.0,
 			"two drops keep the distance the player put between them")
 
+	# --- dragging a grilling meat moves it, a drifted tap still flips ------
+	var moved_to := Vector2(330, 140)
+	var face_before := near_meat.visible_face
+	_expect(_drag(near_meat, grill, moved_to, Vector2(140, 30)),
+			"the grill takes back one of its own meats")
+	_expect(_center(near_meat).distance_to(grill.global_position + moved_to) < 1.0,
+			"a dragged meat moves to the spot it was dropped on")
+	_expect_equal(near_meat.visible_face, face_before, "moving a meat does not flip it")
+	_expect_equal(near_meat.state, Meat.STATE_GRILL, "a moved meat stays on the grill")
+	_expect_equal(grill.meats().size(), 2, "moving a meat does not add or lose one")
+	_expect(_drag(near_meat, grill, near_point, Vector2(3, 4)),
+			"a tap that drifted a few pixels still reaches the grill")
+	_expect(near_meat.visible_face != face_before, "a drift under the slop flips instead of moving")
+	_expect(_center(near_meat).distance_to(grill.global_position + moved_to) < 1.0,
+			"a flip leaves the meat where it already was")
+
 	# --- a portrait window cuts the grill down to four slots ---------------
 	start_button.pressed.emit()
 	await process_frame
@@ -203,17 +220,28 @@ func _inside_field(meat: Meat) -> bool:
 	return bounds.encloses(Rect2(meat.position, meat.size))
 
 
-## Mirrors what the viewport does for a pointer drag: pick the meat up, ask the
-## zone whether it takes the payload, drop it there, then end the drag.
-func _drag(meat: Meat, zone: DropZone, at := Vector2.ZERO) -> bool:
+## Mirrors what the viewport does for a pointer drag: pick the meat up, move the
+## pointer, ask the zone whether it takes the payload, drop it there, then end
+## the drag. `travel` is how far the pointer wandered, which is what separates a
+## real drag from a tap that drifted.
+func _drag(meat: Meat, zone: DropZone, at := Vector2.ZERO, travel := Vector2.ZERO) -> bool:
 	var payload := meat.begin_drag()
 	if payload.is_empty():
 		return false
+	if travel != Vector2.ZERO:
+		_push_motion(travel)
 	var accepted := zone._can_drop_data(at, payload)
 	if accepted:
 		zone._drop_data(at, payload)
 	meat.end_drag()
 	return accepted
+
+
+func _push_motion(relative: Vector2) -> void:
+	var event := InputEventMouseMotion.new()
+	event.relative = relative
+	event.button_mask = MOUSE_BUTTON_MASK_LEFT
+	root.push_input(event, true)
 
 
 func _count_meats(node: Node) -> int:

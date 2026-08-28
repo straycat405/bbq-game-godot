@@ -142,8 +142,12 @@ func _on_grill_drop(meat: Meat, at_position: Vector2) -> void:
 	if not running:
 		return
 	if meat.state == Meat.STATE_GRILL:
-		# Dropping back on the grill recovers a flip tap that drifted into a drag.
-		meat.flip()
+		# A drag across the grill rearranges the board, while a drop that never
+		# really travelled is a flip tap that drifted, so it still flips.
+		if meat.drag_was_tap():
+			meat.flip()
+		else:
+			grill.move(meat, at_position)
 		return
 	if meat.state != Meat.STATE_TRAY:
 		return
@@ -173,7 +177,6 @@ func _on_plate_drop(meat: Meat, _at_position: Vector2) -> void:
 			failed_count += 1
 	status_text.text = GameRules.result_message(result, meat.cook_a, meat.cook_b, points, combo)
 	plate.serve(meat)
-	tray.refill()
 	grill_hint.visible = grill.is_empty()
 	_update_stats()
 

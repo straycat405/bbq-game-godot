@@ -42,15 +42,24 @@ func _run() -> void:
 	_expect_equal(meat.state, Meat.STATE_GRILL, "pointer drag moves tray meat onto the grill")
 	_expect_equal(grill.meats().size(), 1, "the grill holds the dropped meat")
 	_expect_equal(meat.mouse_filter, Control.MOUSE_FILTER_STOP, "meat takes input again after the drop")
-	_expect_equal(tray.count(), GameRules.TRAY_SIZE, "the tray refills behind the dragged meat")
+	_expect_equal(tray.count(), GameRules.TRAY_SIZE - 1, "the tray keeps the pieces still on it")
 
 	var grill_field := meat.get_parent()
 	await _click_pointer(_center(meat))
 	_expect_equal(meat.visible_face, Meat.FACE_B, "a click that never moves flips instead of dragging")
 
 	await _drag_pointer(_center(meat), _center(meat))
-	_expect_equal(meat.visible_face, Meat.FACE_A, "a drag that ends back on the grill flips too")
+	_expect_equal(meat.visible_face, Meat.FACE_A, "a drag that never travels flips instead of moving")
 	_expect_equal(meat.get_parent(), grill_field, "flipping by re-drop keeps the meat on the grill")
+
+	# A drag with real pointer travel rearranges the grill instead of flipping.
+	# Only the flip can be checked here: a headless run carries no drop position,
+	# so where the meat lands is covered by the full round test.
+	var face_before := meat.visible_face
+	await _drag_pointer(_center(meat), _center(grill) + Vector2(-120, 80))
+	_expect_equal(meat.visible_face, face_before, "a drag across the grill moves rather than flips")
+	_expect_equal(meat.get_parent(), grill_field, "a moved meat is still on the grill")
+	_expect_equal(grill.meats().size(), 1, "moving a meat does not add or lose one")
 
 	# Mid-band values, so the frames the drag itself takes cannot cook the meat
 	# out of the perfect range before it lands on the plate.

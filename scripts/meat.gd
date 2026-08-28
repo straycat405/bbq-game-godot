@@ -19,6 +19,11 @@ const MAX_TILT := 0.28
 const MIN_PIECE_SCALE := 0.9
 const MAX_PIECE_SCALE := 1.1
 
+## How far the pointer may wander before a drag stops counting as a tap. A touch
+## tap drifts a few pixels, and a drifted tap has to keep meaning "flip" instead
+## of shoving the meat across the grill.
+const TAP_SLOP := 18.0
+
 ## One entry per meat variety. A variety is a full four-stage sprite set, so
 ## dropping new art in here is all a new kind of meat needs.
 @export var varieties: Array[SpriteFrames] = []
@@ -37,6 +42,7 @@ var _tilt := 0.0
 var _piece_scale := 1.0
 var _dragging := false
 var _hovered := false
+var _drag_offset := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -47,6 +53,7 @@ func _ready() -> void:
 	pivot_offset = size * 0.5
 	_refresh_input_mode()
 	set_process(state == STATE_GRILL)
+	set_process_input(false)
 	_update_appearance()
 	_refresh_transform()
 
@@ -95,6 +102,7 @@ func flip() -> void:
 func mark_served() -> void:
 	state = STATE_SERVED
 	set_process(false)
+	set_process_input(false)
 	_dragging = false
 	_hovered = false
 	_refresh_input_mode()
@@ -113,6 +121,9 @@ func begin_drag() -> Dictionary:
 	if not is_interactive():
 		return {}
 	_dragging = true
+	_drag_offset = Vector2.ZERO
+	# Only a meat that is actually being dragged needs to follow the pointer.
+	set_process_input(true)
 	# The dragged meat must not shadow the drop zone underneath the pointer.
 	_refresh_input_mode()
 	_refresh_transform()
@@ -123,8 +134,27 @@ func end_drag() -> void:
 	if not _dragging:
 		return
 	_dragging = false
+	set_process_input(false)
 	_refresh_input_mode()
 	_refresh_transform()
+
+
+## True when the pointer never left the neighbourhood of where the drag started,
+## which is what a tap that drifted into a drag looks like. Read at drop time,
+## since the drag only ends after the drop has been handled.
+func drag_was_tap() -> bool:
+	return _drag_offset.length() <= TAP_SLOP
+
+
+## Pointer travel is measured here rather than from the drop point, because the
+## question is what the hand did, and because a headless run reports no
+## drag-over position to compare against.
+func _input(event: InputEvent) -> void:
+	if not _dragging:
+		return
+	var motion := event as InputEventMouseMotion
+	if motion != null:
+		_drag_offset += motion.relative
 
 
 func _get_drag_data(_at_position: Vector2) -> Variant:

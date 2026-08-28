@@ -1,8 +1,10 @@
 class_name Tray
 extends Control
 
-## Keeps a full plate of raw meat, topping it back up whenever one is taken.
-## Pieces are scattered rather than lined up, so the plate reads as a heap.
+## Holds a plate of raw meat. The pile shrinks as the player works through it
+## and is restocked only once the last piece is gone, so the tray reads as a
+## real plate rather than a dispenser. Pieces are scattered rather than lined
+## up, so the plate reads as a heap.
 
 const SCATTER_GAP := Meat.BASE_SIZE.x * 0.55
 
@@ -19,8 +21,11 @@ func _ready() -> void:
 	_rng.randomize()
 
 
+## Brings out a whole new plate, but only once the last piece has been taken.
 func refill() -> void:
-	while _field.count() < GameRules.TRAY_SIZE:
+	if _field.count() > 0:
+		return
+	for i in GameRules.TRAY_SIZE:
 		var meat := meat_scene.instantiate() as Meat
 		_field.add_child(meat)
 		meat.randomize_look(_rng)
