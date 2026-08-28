@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/images/korean-bbq-table-background.png" id="2_background"]
@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/grill.gd" id="4_grill"]
 [ext_resource type="Script" path="res://scripts/plate.gd" id="5_plate"]
 [ext_resource type="PackedScene" path="res://scenes/meat.tscn" id="6_meat"]
+[ext_resource type="Script" path="res://scripts/meat_field.gd" id="7_field"]
 
 [sub_resource type="StyleBoxFlat" id="Style_station"]
 bg_color = Color(0.17, 0.075, 0.05, 0.86)
@@ -24,16 +25,16 @@ content_margin_right = 20.0
 content_margin_bottom = 18.0
 
 [sub_resource type="StyleBoxFlat" id="Style_tray"]
-bg_color = Color(0.51, 0.54, 0.52, 1)
-border_width_left = 10
-border_width_top = 10
-border_width_right = 10
-border_width_bottom = 10
-border_color = Color(0.76, 0.79, 0.76, 1)
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_right = 14
-corner_radius_bottom_left = 14
+bg_color = Color(0.63, 0.66, 0.65, 1)
+border_width_left = 11
+border_width_top = 11
+border_width_right = 11
+border_width_bottom = 11
+border_color = Color(0.82, 0.85, 0.83, 1)
+corner_radius_top_left = 200
+corner_radius_top_right = 200
+corner_radius_bottom_right = 200
+corner_radius_bottom_left = 200
 shadow_color = Color(0.04, 0.03, 0.025, 0.5)
 shadow_size = 7
 
@@ -316,7 +317,7 @@ size_flags_vertical = 3
 theme_override_constants/separation = 18
 
 [node name="TrayStation" type="PanelContainer" parent="SafeArea/Layout/Board"]
-custom_minimum_size = Vector2(250, 0)
+custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_styles/panel = SubResource("Style_station")
@@ -337,20 +338,23 @@ theme_override_colors/font_color = Color(0.9, 0.64, 0.52, 1)
 theme_override_font_sizes/font_size = 13
 text = "생고기가 준비되는 곳"
 
-[node name="Tray" type="PanelContainer" parent="SafeArea/Layout/Board/TrayStation/Content"]
+[node name="TrayFrame" type="AspectRatioContainer" parent="SafeArea/Layout/Board/TrayStation/Content"]
 layout_mode = 2
 size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Tray" type="PanelContainer" parent="SafeArea/Layout/Board/TrayStation/Content/TrayFrame"]
+layout_mode = 2
+mouse_filter = 2
 theme_override_styles/panel = SubResource("Style_tray")
 script = ExtResource("3_tray")
 meat_scene = ExtResource("6_meat")
 
-[node name="Slots" type="GridContainer" parent="SafeArea/Layout/Board/TrayStation/Content/Tray"]
+[node name="Field" type="Control" parent="SafeArea/Layout/Board/TrayStation/Content/TrayFrame/Tray"]
 layout_mode = 2
-size_flags_vertical = 0
 mouse_filter = 2
-theme_override_constants/h_separation = 6
-theme_override_constants/v_separation = 6
-columns = 2
+script = ExtResource("7_field")
+inset_ratio = 0.32
 
 [node name="GrillZone" type="VBoxContainer" parent="SafeArea/Layout/Board"]
 layout_mode = 2
@@ -438,30 +442,21 @@ theme_override_styles/panel = SubResource("Style_grill_inner")
 script = ExtResource("4_grill")
 accepted_states = PackedStringArray("tray", "grill")
 
-[node name="SurfaceLayout" type="VBoxContainer" parent="SafeArea/Layout/Board/GrillZone/Grill/Inset/Surface"]
+[node name="Field" type="Control" parent="SafeArea/Layout/Board/GrillZone/Grill/Inset/Surface"]
 layout_mode = 2
 mouse_filter = 2
-alignment = 1
-theme_override_constants/separation = 10
+script = ExtResource("7_field")
 
-[node name="Slots" type="GridContainer" parent="SafeArea/Layout/Board/GrillZone/Grill/Inset/Surface/SurfaceLayout"]
-layout_mode = 2
-size_flags_vertical = 3
-mouse_filter = 2
-theme_override_constants/h_separation = 8
-theme_override_constants/v_separation = 8
-columns = 4
-
-[node name="Hint" type="Label" parent="SafeArea/Layout/Board/GrillZone/Grill/Inset/Surface/SurfaceLayout"]
+[node name="Hint" type="Label" parent="SafeArea/Layout/Board/GrillZone/Grill/Inset/Surface"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.79, 0.59, 0.48, 1)
 theme_override_font_sizes/font_size = 15
-text = "여기로 고기를 드래그하세요"
+text = "불판 아무 곳에나 고기를 놓으세요"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="PlateStation" type="PanelContainer" parent="SafeArea/Layout/Board"]
-custom_minimum_size = Vector2(250, 0)
+custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_styles/panel = SubResource("Style_station")
@@ -482,32 +477,31 @@ theme_override_colors/font_color = Color(0.9, 0.64, 0.52, 1)
 theme_override_font_sizes/font_size = 13
 text = "잘 익은 고기를 담는 곳"
 
-[node name="Plate" type="PanelContainer" parent="SafeArea/Layout/Board/PlateStation/Content"]
+[node name="PlateFrame" type="AspectRatioContainer" parent="SafeArea/Layout/Board/PlateStation/Content"]
 layout_mode = 2
 size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Plate" type="PanelContainer" parent="SafeArea/Layout/Board/PlateStation/Content/PlateFrame"]
+layout_mode = 2
 mouse_filter = 0
 theme_override_styles/panel = SubResource("Style_plate")
 script = ExtResource("5_plate")
 accepted_states = PackedStringArray("grill")
 
-[node name="PlateLayout" type="VBoxContainer" parent="SafeArea/Layout/Board/PlateStation/Content/Plate"]
+[node name="Field" type="Control" parent="SafeArea/Layout/Board/PlateStation/Content/PlateFrame/Plate"]
 layout_mode = 2
-alignment = 1
+mouse_filter = 2
+script = ExtResource("7_field")
+inset_ratio = 0.32
 
-[node name="Message" type="Label" parent="SafeArea/Layout/Board/PlateStation/Content/Plate/PlateLayout"]
+[node name="Message" type="Label" parent="SafeArea/Layout/Board/PlateStation/Content/PlateFrame/Plate"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.49, 0.38, 0.32, 1)
 theme_override_font_sizes/font_size = 14
 text = "잘 익은 고기를\n기다리고 있어요"
 horizontal_alignment = 1
-
-[node name="Served" type="GridContainer" parent="SafeArea/Layout/Board/PlateStation/Content/Plate/PlateLayout"]
-layout_mode = 2
-size_flags_horizontal = 4
-mouse_filter = 2
-theme_override_constants/h_separation = 4
-theme_override_constants/v_separation = 4
-columns = 2
+vertical_alignment = 1
 
 [node name="FooterLine" type="HSeparator" parent="SafeArea/Layout"]
 layout_mode = 2

@@ -5,10 +5,10 @@ const TRAY_INSTRUCTION := "트레이의 고기를 불판으로 드래그하세�
 const GRILL_INSTRUCTION := "탭/클릭: 뒤집기 · 완성 접시로 드래그: 담기"
 const IDLE_INSTRUCTION := "게임을 시작하면 고기를 구울 수 있어요"
 
-@onready var tray: Tray = $SafeArea/Layout/Board/TrayStation/Content/Tray
+@onready var tray: Tray = $SafeArea/Layout/Board/TrayStation/Content/TrayFrame/Tray
 @onready var grill: Grill = $SafeArea/Layout/Board/GrillZone/Grill/Inset/Surface
-@onready var grill_hint: Label = $SafeArea/Layout/Board/GrillZone/Grill/Inset/Surface/SurfaceLayout/Hint
-@onready var plate: Plate = $SafeArea/Layout/Board/PlateStation/Content/Plate
+@onready var grill_hint: Label = $SafeArea/Layout/Board/GrillZone/Grill/Inset/Surface/Hint
+@onready var plate: Plate = $SafeArea/Layout/Board/PlateStation/Content/PlateFrame/Plate
 @onready var heat_buttons: HBoxContainer = $SafeArea/Layout/Board/GrillZone/Controls/Heat
 @onready var score_text: Label = $SafeArea/Layout/Header/Stats/Score/Text
 @onready var combo_text: Label = $SafeArea/Layout/Header/Stats/Combo/Text
@@ -147,13 +147,9 @@ func _on_grill_drop(meat: Meat, at_position: Vector2) -> void:
 		return
 	if meat.state != Meat.STATE_TRAY:
 		return
-	var holder := grill.holder_near(at_position)
-	if holder == null:
+	if not grill.place(meat, at_position):
 		status_text.text = "불판이 가득 찼어요"
 		return
-	meat.reparent(holder)
-	meat.cook_rate = grill.current_cook_rate()
-	meat.place_on_grill()
 	tray.refill()
 	grill_hint.visible = false
 	status_text.text = "아래쪽 B면이 %s로 익고 있어요" % GameRules.heat_name(heat)

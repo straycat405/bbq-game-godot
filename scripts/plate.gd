@@ -1,26 +1,29 @@
 class_name Plate
 extends DropZone
 
-## Shows the most recent servings. Older ones drop off so a long game cannot
-## overflow the plate.
+## Shows the most recent servings piled on the plate. Older ones drop off so a
+## long game cannot overflow it.
 
-@onready var _message: Label = $PlateLayout/Message
-@onready var _served: GridContainer = $PlateLayout/Served
+const SCATTER_GAP := Meat.BASE_SIZE.x * 0.5
+
+@onready var _field: MeatField = $Field
+@onready var _message: Label = $Message
 
 
 func serve(meat: Meat) -> void:
-	meat.reparent(_served)
+	_field.scatter(meat, SCATTER_GAP)
 	meat.mark_served()
-	_served.move_child(meat, 0)
-	while _served.get_child_count() > GameRules.PLATE_DISPLAY_LIMIT:
-		var oldest := _served.get_child(_served.get_child_count() - 1)
-		_served.remove_child(oldest)
+	while _field.count() > GameRules.PLATE_DISPLAY_LIMIT:
+		var oldest := _field.meats()[0]
+		_field.remove_child(oldest)
 		oldest.queue_free()
 	_message.visible = false
 
 
+func count() -> int:
+	return _field.count()
+
+
 func clear() -> void:
-	for child in _served.get_children():
-		_served.remove_child(child)
-		child.queue_free()
+	_field.clear()
 	_message.visible = true

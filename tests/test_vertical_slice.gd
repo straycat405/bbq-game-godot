@@ -23,7 +23,7 @@ func _run() -> void:
 	var plate := main.plate as Plate
 	var start_button := main.get_node("SafeArea/Layout/Footer/StartButton") as Button
 	var pause_button := main.get_node("SafeArea/Layout/Footer/PauseButton") as Button
-	var grill_hint := main.get_node("SafeArea/Layout/Board/GrillZone/Grill/Inset/Surface/SurfaceLayout/Hint") as Label
+	var grill_hint := main.get_node("SafeArea/Layout/Board/GrillZone/Grill/Inset/Surface/Hint") as Label
 	var score_text := main.get_node("SafeArea/Layout/Header/Stats/Score/Text") as Label
 	var combo_text := main.get_node("SafeArea/Layout/Header/Stats/Combo/Text") as Label
 	var timer_text := main.get_node("SafeArea/Layout/Header/Stats/Timer/Text") as Label
@@ -48,6 +48,7 @@ func _run() -> void:
 	_expect_equal(first.state, Meat.STATE_GRILL, "a dropped meat starts grilling")
 	_expect_equal(tray.count(), GameRules.TRAY_SIZE, "the tray refills after one is taken")
 	_expect(not grill_hint.visible, "the grill hint hides once something is on it")
+	_expect(_inside_field(first), "a dropped meat stays inside the grill")
 	_expect_near(first.cook_rate, GameRules.COOK_RATE_NORMAL, "a placed meat takes the current heat")
 
 	# --- heat selection reaches the meats already cooking -----------------
@@ -61,7 +62,7 @@ func _run() -> void:
 	for i in GameRules.GRILL_SLOTS_WIDE - 1:
 		_expect(_drag(_tray_meat(tray, 0), grill), "the grill takes meat %d" % (i + 2))
 	_expect_equal(grill.meats().size(), GameRules.GRILL_SLOTS_WIDE, "the grill holds eight at once")
-	_expect(not grill.has_free_slot(), "a full grill reports no free slot")
+	_expect(not grill.has_room(), "a full grill reports no room")
 	_expect(not _drag(_tray_meat(tray, 0), grill), "a full grill refuses another meat")
 	_expect_equal(tray.count(), GameRules.TRAY_SIZE, "a refused drop leaves the tray full")
 
@@ -88,7 +89,7 @@ func _run() -> void:
 	# --- the plate never grows without bound ------------------------------
 	for i in 4:
 		_serve(grill.meats()[0], 50.0, 50.0, plate)
-	_expect_equal(_plate_count(main), GameRules.PLATE_DISPLAY_LIMIT, "the plate shows only its last six")
+	_expect_equal(plate.count(), GameRules.PLATE_DISPLAY_LIMIT, "the plate shows only its last six")
 	_expect(grill.is_empty(), "the grill empties as meat is served")
 	_expect(grill_hint.visible, "the hint comes back on an empty grill")
 
@@ -134,11 +135,29 @@ func _run() -> void:
 	# A frame of the new round has already elapsed by the time this is checked.
 	_expect(main.time_left > GameRules.GAME_DURATION - 1.0, "restarting resets the clock")
 	_expect(grill.is_empty(), "restarting clears the grill")
-	_expect_equal(_plate_count(main), 0, "restarting clears the plate")
+	_expect_equal(plate.count(), 0, "restarting clears the plate")
 	_expect_equal(tray.count(), GameRules.TRAY_SIZE, "restarting refills the tray")
 	_expect_equal(_count_meats(main), GameRules.TRAY_SIZE, "restarting leaves only the tray meats")
 
+	# --- meat lands where it was dropped, not on a fixed spot --------------
+	start_button.pressed.emit()
+	await process_frame
+	var near_point := Vector2(150, 140)
+	var far_point := Vector2(330, 280)
+	var near_meat := _tray_meat(tray, 0)
+	_expect(_drag(near_meat, grill, near_point), "the grill takes a meat dropped at a chosen point")
+	var far_meat := _tray_meat(tray, 0)
+	_expect(_drag(far_meat, grill, far_point), "the grill takes a second meat elsewhere")
+	_expect(_center(near_meat).distance_to(grill.global_position + near_point) < 1.0,
+			"a meat lands exactly where it was dropped")
+	_expect(_center(far_meat).distance_to(grill.global_position + far_point) < 1.0,
+			"a second meat lands at its own drop point")
+	_expect(_center(near_meat).distance_to(_center(far_meat)) > 200.0,
+			"two drops keep the distance the player put between them")
+
 	# --- a portrait window cuts the grill down to four slots ---------------
+	start_button.pressed.emit()
+	await process_frame
 	root.size = Vector2i(720, 1080)
 	await process_frame
 	await process_frame
@@ -147,6 +166,8 @@ func _run() -> void:
 	while placed < GameRules.GRILL_SLOTS_WIDE and _drag(_tray_meat(tray, 0), grill):
 		placed += 1
 	_expect_equal(placed, GameRules.GRILL_SLOTS_COMPACT, "a portrait window limits the grill to four")
+	for meat in grill.meats():
+		_expect(_inside_field(meat), "a portrait grill keeps its meat inside too")
 	root.size = Vector2i(1280, 720)
 	await process_frame
 	_expect(not main.is_compact(), "a landscape window counts as wide again")
@@ -159,11 +180,7 @@ func _run() -> void:
 
 
 func _tray_meat(tray: Tray, index: int) -> Meat:
-	return tray.get_node("Slots").get_child(index) as Meat
-
-
-func _plate_count(main: Node) -> int:
-	return main.get_node("SafeArea/Layout/Board/PlateStation/Content/Plate/PlateLayout/Served").get_child_count()
+	return tray.meats()[index]
 
 
 func _serve(meat: Meat, cook_a: float, cook_b: float, plate: Plate) -> void:
@@ -173,15 +190,28 @@ func _serve(meat: Meat, cook_a: float, cook_b: float, plate: Plate) -> void:
 		_fail("the plate refused a grilled meat")
 
 
+## Meats are tilted and scaled about their pivot, so their visual centre is not
+## the corner of a global rect.
+func _center(control: Control) -> Vector2:
+	return control.get_global_transform() * (control.size * 0.5)
+
+
+## True when a meat sits fully inside the field it was placed in.
+func _inside_field(meat: Meat) -> bool:
+	var field := meat.get_parent() as Control
+	var bounds := Rect2(Vector2.ZERO, field.size).grow(1.0)
+	return bounds.encloses(Rect2(meat.position, meat.size))
+
+
 ## Mirrors what the viewport does for a pointer drag: pick the meat up, ask the
 ## zone whether it takes the payload, drop it there, then end the drag.
-func _drag(meat: Meat, zone: DropZone) -> bool:
+func _drag(meat: Meat, zone: DropZone, at := Vector2.ZERO) -> bool:
 	var payload := meat.begin_drag()
 	if payload.is_empty():
 		return false
-	var accepted := zone._can_drop_data(Vector2.ZERO, payload)
+	var accepted := zone._can_drop_data(at, payload)
 	if accepted:
-		zone._drop_data(Vector2.ZERO, payload)
+		zone._drop_data(at, payload)
 	meat.end_drag()
 	return accepted
 
