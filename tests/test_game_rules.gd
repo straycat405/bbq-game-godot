@@ -9,6 +9,9 @@ func _initialize() -> void:
 	_test_score_floor()
 	_test_delta_and_independent_sides()
 	_test_frame_boundaries()
+	_test_heat_rates()
+	_test_combo_scoring()
+	_test_time_format()
 	if failures == 0:
 		print("PASS: game rules and meat cooking tests")
 	quit(failures)
@@ -54,6 +57,36 @@ func _test_frame_boundaries() -> void:
 	_expect_equal(GameRules.frame_for(42.0), &"done", "done starts at 42")
 	_expect_equal(GameRules.frame_for(66.0), &"done", "done includes 66")
 	_expect_equal(GameRules.frame_for(66.01), &"burnt", "final frame starts above 66")
+
+
+func _test_heat_rates() -> void:
+	_expect_near(GameRules.cook_rate(GameRules.Heat.LOW), 1.6, "low heat cooks at 1.6")
+	_expect_near(GameRules.cook_rate(GameRules.Heat.MEDIUM), 2.7, "medium heat cooks at 2.7")
+	_expect_near(GameRules.cook_rate(GameRules.Heat.HIGH), 4.1, "high heat cooks at 4.1")
+	var subject := Meat.new()
+	subject.place_on_grill()
+	subject.advance_cooking(1.0, GameRules.cook_rate(GameRules.Heat.HIGH))
+	_expect_near(subject.cook_b, 4.1, "high heat applies to the underside")
+	subject.free()
+
+
+func _test_combo_scoring() -> void:
+	_expect_equal(GameRules.points_for(GameRules.Result.PERFECT, 0), 30, "the first perfect pays the base")
+	_expect_equal(GameRules.points_for(GameRules.Result.PERFECT, 1), 33, "a perfect streak of one adds three")
+	_expect_equal(GameRules.points_for(GameRules.Result.PERFECT, 4), 42, "a perfect streak of four adds twelve")
+	_expect_equal(GameRules.points_for(GameRules.Result.SUCCESS, 4), 15, "a plain success ignores the combo")
+	_expect_equal(GameRules.points_for(GameRules.Result.FAILED, 4), -5, "a failure ignores the combo")
+	_expect_equal(GameRules.next_combo(GameRules.Result.PERFECT, 2), 3, "a perfect extends the combo")
+	_expect_equal(GameRules.next_combo(GameRules.Result.SUCCESS, 2), 0, "a plain success breaks the combo")
+	_expect_equal(GameRules.next_combo(GameRules.Result.FAILED, 2), 0, "a failure breaks the combo")
+
+
+func _test_time_format() -> void:
+	_expect_equal(GameRules.format_time(60.0), "01:00", "a full minute reads 01:00")
+	_expect_equal(GameRules.format_time(59.4), "01:00", "a partial second rounds up")
+	_expect_equal(GameRules.format_time(9.2), "00:10", "single digits keep two places")
+	_expect_equal(GameRules.format_time(0.0), "00:00", "time up reads 00:00")
+	_expect_equal(GameRules.format_time(-3.0), "00:00", "time never reads negative")
 
 
 func _expect_equal(actual: Variant, expected: Variant, label: String) -> void:

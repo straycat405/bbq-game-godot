@@ -1,8 +1,11 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/images/korean-bbq-table-background.png" id="2_background"]
-[ext_resource type="Script" path="res://scripts/drop_zone.gd" id="3_drop_zone"]
+[ext_resource type="Script" path="res://scripts/tray.gd" id="3_tray"]
+[ext_resource type="Script" path="res://scripts/grill.gd" id="4_grill"]
+[ext_resource type="Script" path="res://scripts/plate.gd" id="5_plate"]
+[ext_resource type="PackedScene" path="res://scenes/meat.tscn" id="6_meat"]
 
 [sub_resource type="StyleBoxFlat" id="Style_station"]
 bg_color = Color(0.17, 0.075, 0.05, 0.86)
@@ -115,6 +118,72 @@ corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
+[sub_resource type="ButtonGroup" id="Heat_group"]
+
+[sub_resource type="StyleBoxFlat" id="Style_heat"]
+bg_color = Color(0.2, 0.11, 0.075, 0.85)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.7, 0.4, 0.25)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+
+[sub_resource type="StyleBoxFlat" id="Style_heat_on"]
+bg_color = Color(0.87, 0.33, 0.11, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.83, 0.55, 0.7)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+
+[sub_resource type="StyleBoxFlat" id="Style_ghost"]
+bg_color = Color(0.22, 0.13, 0.09, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.76, 0.45, 0.3)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+content_margin_left = 18.0
+content_margin_top = 10.0
+content_margin_right = 18.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="Style_overlay"]
+bg_color = Color(0.14, 0.065, 0.045, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.72, 0.36, 0.45)
+corner_radius_top_left = 26
+corner_radius_top_right = 26
+corner_radius_bottom_right = 26
+corner_radius_bottom_left = 26
+content_margin_left = 34.0
+content_margin_top = 28.0
+content_margin_right = 34.0
+content_margin_bottom = 28.0
+
 [node name="Main" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -122,6 +191,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+process_mode = 3
 script = ExtResource("1_script")
 
 [node name="Background" type="TextureRect" parent="."]
@@ -164,7 +234,7 @@ theme_override_constants/margin_bottom = 4
 
 [node name="Layout" type="VBoxContainer" parent="SafeArea"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 10
 
 [node name="Header" type="HBoxContainer" parent="SafeArea/Layout"]
 layout_mode = 2
@@ -184,7 +254,7 @@ text = "오늘의 불판"
 [node name="Title" type="Label" parent="SafeArea/Layout/Header/Brand"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.94, 0.8, 1)
-theme_override_font_sizes/font_size = 42
+theme_override_font_sizes/font_size = 34
 text = "고기굽기"
 
 [node name="Subtitle" type="Label" parent="SafeArea/Layout/Header"]
@@ -210,6 +280,18 @@ layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.83, 0.54, 1)
 theme_override_font_sizes/font_size = 17
 text = "점수  0"
+horizontal_alignment = 1
+
+[node name="Combo" type="PanelContainer" parent="SafeArea/Layout/Header/Stats"]
+custom_minimum_size = Vector2(105, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("Style_stat")
+
+[node name="Text" type="Label" parent="SafeArea/Layout/Header/Stats/Combo"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.62, 0.36, 1)
+theme_override_font_sizes/font_size = 17
+text = "콤보  0"
 horizontal_alignment = 1
 
 [node name="Timer" type="PanelContainer" parent="SafeArea/Layout/Header/Stats"]
@@ -241,7 +323,7 @@ theme_override_styles/panel = SubResource("Style_station")
 
 [node name="Content" type="VBoxContainer" parent="SafeArea/Layout/Board/TrayStation"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
 [node name="Title" type="Label" parent="SafeArea/Layout/Board/TrayStation/Content"]
 layout_mode = 2
@@ -259,6 +341,16 @@ text = "생고기가 준비되는 곳"
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_styles/panel = SubResource("Style_tray")
+script = ExtResource("3_tray")
+meat_scene = ExtResource("6_meat")
+
+[node name="Slots" type="GridContainer" parent="SafeArea/Layout/Board/TrayStation/Content/Tray"]
+layout_mode = 2
+size_flags_vertical = 0
+mouse_filter = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 2
 
 [node name="GrillZone" type="VBoxContainer" parent="SafeArea/Layout/Board"]
 layout_mode = 2
@@ -271,17 +363,59 @@ layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 14
 
-[node name="Heat" type="Label" parent="SafeArea/Layout/Board/GrillZone/Controls"]
+[node name="Label" type="Label" parent="SafeArea/Layout/Board/GrillZone/Controls"]
 layout_mode = 2
+size_flags_vertical = 4
 theme_override_colors/font_color = Color(1, 0.82, 0.52, 1)
 theme_override_font_sizes/font_size = 16
-text = "🔥  불 세기  ● 보통 불"
+text = "🔥  불 세기"
 
-[node name="Assist" type="Label" parent="SafeArea/Layout/Board/GrillZone/Controls"]
+[node name="Heat" type="HBoxContainer" parent="SafeArea/Layout/Board/GrillZone/Controls"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.86, 0.64, 0.5, 1)
-theme_override_font_sizes/font_size = 13
-text = "익힘도 보조  끔"
+theme_override_constants/separation = 6
+
+[node name="Low" type="Button" parent="SafeArea/Layout/Board/GrillZone/Controls/Heat"]
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+toggle_mode = true
+button_group = SubResource("Heat_group")
+theme_override_colors/font_color = Color(1, 0.9, 0.78, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("Style_heat")
+theme_override_styles/hover = SubResource("Style_heat")
+theme_override_styles/pressed = SubResource("Style_heat_on")
+theme_override_styles/hover_pressed = SubResource("Style_heat_on")
+text = "약불"
+
+[node name="Medium" type="Button" parent="SafeArea/Layout/Board/GrillZone/Controls/Heat"]
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+toggle_mode = true
+button_pressed = true
+button_group = SubResource("Heat_group")
+theme_override_colors/font_color = Color(1, 0.9, 0.78, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("Style_heat")
+theme_override_styles/hover = SubResource("Style_heat")
+theme_override_styles/pressed = SubResource("Style_heat_on")
+theme_override_styles/hover_pressed = SubResource("Style_heat_on")
+text = "보통 불"
+
+[node name="High" type="Button" parent="SafeArea/Layout/Board/GrillZone/Controls/Heat"]
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+toggle_mode = true
+button_group = SubResource("Heat_group")
+theme_override_colors/font_color = Color(1, 0.9, 0.78, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("Style_heat")
+theme_override_styles/hover = SubResource("Style_heat")
+theme_override_styles/pressed = SubResource("Style_heat_on")
+theme_override_styles/hover_pressed = SubResource("Style_heat_on")
+text = "강불"
 
 [node name="Grill" type="PanelContainer" parent="SafeArea/Layout/Board/GrillZone"]
 custom_minimum_size = Vector2(450, 360)
@@ -301,40 +435,30 @@ theme_override_constants/margin_bottom = 18
 layout_mode = 2
 mouse_filter = 0
 theme_override_styles/panel = SubResource("Style_grill_inner")
-script = ExtResource("3_drop_zone")
+script = ExtResource("4_grill")
 accepted_states = PackedStringArray("tray", "grill")
 
 [node name="SurfaceLayout" type="VBoxContainer" parent="SafeArea/Layout/Board/GrillZone/Grill/Inset/Surface"]
 layout_mode = 2
+mouse_filter = 2
 alignment = 1
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
-[node name="TopBars" type="Label" parent="SafeArea/Layout/Board/GrillZone/Grill/Inset/Surface/SurfaceLayout"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.43, 0.4, 0.37, 1)
-theme_override_font_sizes/font_size = 27
-text = "━━━━━━━━━━━━━━━━━━"
-horizontal_alignment = 1
-
-[node name="MeatSlot" type="CenterContainer" parent="SafeArea/Layout/Board/GrillZone/Grill/Inset/Surface/SurfaceLayout"]
-custom_minimum_size = Vector2(200, 130)
+[node name="Slots" type="GridContainer" parent="SafeArea/Layout/Board/GrillZone/Grill/Inset/Surface/SurfaceLayout"]
 layout_mode = 2
 size_flags_vertical = 3
+mouse_filter = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 4
 
 [node name="Hint" type="Label" parent="SafeArea/Layout/Board/GrillZone/Grill/Inset/Surface/SurfaceLayout"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.79, 0.59, 0.48, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 15
 text = "여기로 고기를 드래그하세요"
 horizontal_alignment = 1
 vertical_alignment = 1
-
-[node name="BottomBars" type="Label" parent="SafeArea/Layout/Board/GrillZone/Grill/Inset/Surface/SurfaceLayout"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.43, 0.4, 0.37, 1)
-theme_override_font_sizes/font_size = 27
-text = "━━━━━━━━━━━━━━━━━━"
-horizontal_alignment = 1
 
 [node name="PlateStation" type="PanelContainer" parent="SafeArea/Layout/Board"]
 custom_minimum_size = Vector2(250, 0)
@@ -344,7 +468,7 @@ theme_override_styles/panel = SubResource("Style_station")
 
 [node name="Content" type="VBoxContainer" parent="SafeArea/Layout/Board/PlateStation"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
 [node name="Title" type="Label" parent="SafeArea/Layout/Board/PlateStation/Content"]
 layout_mode = 2
@@ -363,7 +487,7 @@ layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 0
 theme_override_styles/panel = SubResource("Style_plate")
-script = ExtResource("3_drop_zone")
+script = ExtResource("5_plate")
 accepted_states = PackedStringArray("grill")
 
 [node name="PlateLayout" type="VBoxContainer" parent="SafeArea/Layout/Board/PlateStation/Content/Plate"]
@@ -376,6 +500,14 @@ theme_override_colors/font_color = Color(0.49, 0.38, 0.32, 1)
 theme_override_font_sizes/font_size = 14
 text = "잘 익은 고기를\n기다리고 있어요"
 horizontal_alignment = 1
+
+[node name="Served" type="GridContainer" parent="SafeArea/Layout/Board/PlateStation/Content/Plate/PlateLayout"]
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
+columns = 2
 
 [node name="FooterLine" type="HSeparator" parent="SafeArea/Layout"]
 layout_mode = 2
@@ -400,6 +532,18 @@ theme_override_font_sizes/font_size = 14
 text = "게임을 시작하면 고기를 구울 수 있어요"
 horizontal_alignment = 1
 
+[node name="PauseButton" type="Button" parent="SafeArea/Layout/Footer"]
+layout_mode = 2
+disabled = true
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.72, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("Style_ghost")
+theme_override_styles/hover = SubResource("Style_ghost")
+theme_override_styles/disabled = SubResource("Style_ghost")
+text = "일시정지"
+
 [node name="StartButton" type="Button" parent="SafeArea/Layout/Footer"]
 layout_mode = 2
 focus_mode = 0
@@ -411,3 +555,139 @@ theme_override_styles/hover = SubResource("Style_button_hover")
 theme_override_styles/pressed = SubResource("Style_button")
 text = "게임 시작"
 tooltip_text = "한 점 굽기 연습을 시작합니다."
+
+[node name="PauseOverlay" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="PauseOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.012, 0.008, 0.72)
+
+[node name="Panel" type="PanelContainer" parent="PauseOverlay"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -190.0
+offset_top = -110.0
+offset_right = 190.0
+offset_bottom = 110.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("Style_overlay")
+
+[node name="Content" type="VBoxContainer" parent="PauseOverlay/Panel"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="PauseOverlay/Panel/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.78, 1)
+theme_override_font_sizes/font_size = 32
+text = "일시정지"
+horizontal_alignment = 1
+
+[node name="Hint" type="Label" parent="PauseOverlay/Panel/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.68, 0.55, 1)
+theme_override_font_sizes/font_size = 14
+text = "시간과 익힘이 모두 멈춰 있어요\nESC 키로도 재개할 수 있습니다"
+horizontal_alignment = 1
+
+[node name="Resume" type="Button" parent="PauseOverlay/Panel/Content"]
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(1, 0.97, 0.9, 1)
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("Style_button")
+theme_override_styles/hover = SubResource("Style_button_hover")
+theme_override_styles/pressed = SubResource("Style_button")
+text = "계속하기"
+
+[node name="ResultOverlay" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="ResultOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.012, 0.008, 0.78)
+
+[node name="Panel" type="PanelContainer" parent="ResultOverlay"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -215.0
+offset_top = -145.0
+offset_right = 215.0
+offset_bottom = 145.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("Style_overlay")
+
+[node name="Content" type="VBoxContainer" parent="ResultOverlay/Panel"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="ResultOverlay/Panel/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.76, 0.37, 1)
+theme_override_font_sizes/font_size = 20
+text = "60초 종료"
+horizontal_alignment = 1
+
+[node name="Score" type="Label" parent="ResultOverlay/Panel/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.94, 0.8, 1)
+theme_override_font_sizes/font_size = 40
+text = "총점  0"
+horizontal_alignment = 1
+
+[node name="Detail" type="Label" parent="ResultOverlay/Panel/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.72, 0.58, 1)
+theme_override_font_sizes/font_size = 15
+text = "완벽 0 · 성공 0 · 실패 0
+최고 콤보 0"
+horizontal_alignment = 1
+
+[node name="Restart" type="Button" parent="ResultOverlay/Panel/Content"]
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(1, 0.97, 0.9, 1)
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("Style_button")
+theme_override_styles/hover = SubResource("Style_button_hover")
+theme_override_styles/pressed = SubResource("Style_button")
+text = "다시 하기"

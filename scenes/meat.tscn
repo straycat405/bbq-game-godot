@@ -4,7 +4,8 @@
 [ext_resource type="SpriteFrames" path="res://assets/images/meat_frames.tres" id="2_frames"]
 
 [node name="Meat" type="TextureRect"]
-custom_minimum_size = Vector2(180, 115)
+process_mode = 1
+custom_minimum_size = Vector2(72, 92)
 mouse_default_cursor_shape = 6
 texture_filter = 1
 expand_mode = 1

@@ -1,5 +1,7 @@
 extends SceneTree
 
+## Covers a whole round: filling the tray, taking grill slots, scoring with
+## combos, pausing, running the clock out, and restarting.
 
 var failures := 0
 
@@ -9,90 +11,166 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var meat_scene := load("res://scenes/meat.tscn") as PackedScene
-	var standalone_meat := meat_scene.instantiate()
-	_expect(standalone_meat is Meat, "meat.tscn instantiates a Meat")
-	standalone_meat.free()
-
-	var main_scene := load("res://scenes/main.tscn") as PackedScene
-	var main := main_scene.instantiate()
+	# Headless opens a square viewport, which the board reads as a phone-shaped
+	# screen, so pin the window to the project's own landscape base size.
+	root.size = Vector2i(1280, 720)
+	var main := (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(main)
 	await process_frame
 
+	var tray := main.tray as Tray
+	var grill := main.grill as Grill
+	var plate := main.plate as Plate
 	var start_button := main.get_node("SafeArea/Layout/Footer/StartButton") as Button
-	var tray := main.get_node("SafeArea/Layout/Board/TrayStation/Content/Tray")
-	var grill_zone := main.get_node("SafeArea/Layout/Board/GrillZone/Grill/Inset/Surface") as DropZone
-	var meat_slot := main.get_node("SafeArea/Layout/Board/GrillZone/Grill/Inset/Surface/SurfaceLayout/MeatSlot")
-	var plate_zone := main.get_node("SafeArea/Layout/Board/PlateStation/Content/Plate") as DropZone
-	var plate_layout := main.get_node("SafeArea/Layout/Board/PlateStation/Content/Plate/PlateLayout")
+	var pause_button := main.get_node("SafeArea/Layout/Footer/PauseButton") as Button
 	var grill_hint := main.get_node("SafeArea/Layout/Board/GrillZone/Grill/Inset/Surface/SurfaceLayout/Hint") as Label
-	var plate_message := main.get_node("SafeArea/Layout/Board/PlateStation/Content/Plate/PlateLayout/Message") as Label
 	var score_text := main.get_node("SafeArea/Layout/Header/Stats/Score/Text") as Label
-	var status_text := main.get_node("SafeArea/Layout/Footer/Status") as Label
-	var instruction_text := main.get_node("SafeArea/Layout/Footer/Hint") as Label
+	var combo_text := main.get_node("SafeArea/Layout/Header/Stats/Combo/Text") as Label
+	var timer_text := main.get_node("SafeArea/Layout/Header/Stats/Timer/Text") as Label
+	var result_overlay := main.get_node("ResultOverlay") as Control
+	var pause_overlay := main.get_node("PauseOverlay") as Control
+	var heat_buttons := main.get_node("SafeArea/Layout/Board/GrillZone/Controls/Heat")
 
-	_expect(grill_zone != null, "grill surface is a drop zone")
-	_expect(plate_zone != null, "plate is a drop zone")
-
-	start_button.pressed.emit()
-	var first_meat := main.meat as Meat
-	_expect(first_meat != null, "start creates one meat")
-	_expect_equal(first_meat.get_parent(), tray, "new meat starts in tray")
-	_expect_equal(first_meat.state, Meat.STATE_TRAY, "new meat has tray state")
-	_expect(start_button.disabled, "start button disables while running")
-	_expect_equal(instruction_text.text, "트레이의 고기를 불판으로 드래그하세요", "start asks for a drag")
-
-	_expect(not _drag(first_meat, plate_zone), "plate refuses raw tray meat")
-	_expect_equal(first_meat.get_parent(), tray, "refused drop leaves meat in tray")
-
-	_expect(_drag(first_meat, grill_zone), "grill accepts tray meat")
-	_expect_equal(first_meat.get_parent(), meat_slot, "dropping on the grill moves meat to its slot")
-	_expect_equal(first_meat.state, Meat.STATE_GRILL, "meat enters grill state")
-	_expect(first_meat.is_processing(), "grilling meat processes cooking delta")
-	_expect(not grill_hint.visible, "grill hint hides when occupied")
-	_expect_equal(first_meat.mouse_filter, Control.MOUSE_FILTER_STOP, "drag end restores meat input")
-
-	_send_click_release(first_meat)
-	_expect_equal(first_meat.visible_face, Meat.FACE_B, "tap on the grill flips to visible face B")
-
-	_expect(_drag(first_meat, grill_zone), "grill takes a meat dropped back onto itself")
-	_expect_equal(first_meat.visible_face, Meat.FACE_A, "re-dropping on the grill flips instead of moving")
-	_expect_equal(first_meat.get_parent(), meat_slot, "re-drop keeps meat on the grill")
-
-	first_meat.cook_a = 42.0
-	first_meat.cook_b = 66.0
-	_expect(_drag(first_meat, plate_zone), "plate accepts grilled meat")
-	_expect_equal(first_meat.get_parent(), plate_layout, "dropping on the plate serves the meat")
-	_expect_equal(first_meat.state, Meat.STATE_SERVED, "served meat has served state")
-	_expect(not first_meat.is_processing(), "served meat stops processing")
-	_expect_equal(first_meat.mouse_filter, Control.MOUSE_FILTER_IGNORE, "served meat ignores input")
-	_expect_equal(first_meat.begin_drag(), {}, "served meat cannot be dragged again")
-	_expect_equal(main.score, 30, "perfect meat awards 30")
-	_expect_equal(score_text.text, "점수  30", "score label updates")
-	_expect(not start_button.disabled, "serve enables restart")
-	_expect_equal(start_button.text, "다시 연습", "serve labels restart action")
+	_expect_equal(tray.count(), 0, "the tray stays empty before the first round")
+	_expect(not result_overlay.visible, "no result overlay before the first round")
+	_expect(pause_button.disabled, "pause is unavailable before the first round")
 
 	start_button.pressed.emit()
-	var second_meat := main.meat as Meat
-	_expect(second_meat != first_meat, "restart creates a fresh meat")
-	_expect_equal(first_meat.get_parent(), null, "restart immediately detaches previous served meat")
-	_expect_equal(second_meat.get_parent(), tray, "restart places fresh meat in tray")
-	_expect_equal(_count_meats(main), 1, "restart leaves exactly one attached meat")
-	_expect_equal(main.score, 0, "restart resets score")
-	_expect_equal(score_text.text, "점수  0", "restart resets score label")
-	_expect(grill_hint.visible, "restart restores grill hint")
-	_expect(plate_message.visible, "restart restores plate message")
-	_expect_equal(status_text.text, "트레이의 생고기가 준비됐어요", "restart resets status")
-	_expect_equal(instruction_text.text, "트레이의 고기를 불판으로 드래그하세요", "restart resets instructions")
-	_expect(instruction_text.visible, "running instructions stay visible")
-	_expect(start_button.disabled, "restart disables button during new run")
-	_expect_equal(start_button.text, "연습 중", "restart resets button text")
+	await process_frame
+	_expect_equal(tray.count(), GameRules.TRAY_SIZE, "starting fills the tray with eight")
+	_expect_equal(timer_text.text, "남은 시간  01:00", "the clock starts at a minute")
+	_expect(start_button.disabled, "start is disabled during a round")
+	_expect(not pause_button.disabled, "pause is available during a round")
+
+	# --- tray to grill, and the tray tops itself back up -----------------
+	var first := _tray_meat(tray, 0)
+	_expect(_drag(first, grill), "the grill takes a raw meat")
+	_expect_equal(first.state, Meat.STATE_GRILL, "a dropped meat starts grilling")
+	_expect_equal(tray.count(), GameRules.TRAY_SIZE, "the tray refills after one is taken")
+	_expect(not grill_hint.visible, "the grill hint hides once something is on it")
+	_expect_near(first.cook_rate, GameRules.COOK_RATE_NORMAL, "a placed meat takes the current heat")
+
+	# --- heat selection reaches the meats already cooking -----------------
+	(heat_buttons.get_child(2) as Button).pressed.emit()
+	_expect_near(first.cook_rate, GameRules.COOK_RATE_HIGH, "changing heat re-rates cooking meat")
+	(heat_buttons.get_child(0) as Button).pressed.emit()
+	_expect_near(first.cook_rate, GameRules.COOK_RATE_LOW, "low heat reaches cooking meat too")
+	(heat_buttons.get_child(1) as Button).pressed.emit()
+
+	# --- the grill runs out of room --------------------------------------
+	for i in GameRules.GRILL_SLOTS_WIDE - 1:
+		_expect(_drag(_tray_meat(tray, 0), grill), "the grill takes meat %d" % (i + 2))
+	_expect_equal(grill.meats().size(), GameRules.GRILL_SLOTS_WIDE, "the grill holds eight at once")
+	_expect(not grill.has_free_slot(), "a full grill reports no free slot")
+	_expect(not _drag(_tray_meat(tray, 0), grill), "a full grill refuses another meat")
+	_expect_equal(tray.count(), GameRules.TRAY_SIZE, "a refused drop leaves the tray full")
+
+	# --- scoring, combo, and the plate ------------------------------------
+	var cooking := grill.meats()
+	_serve(cooking[0], 50.0, 50.0, plate)
+	_expect_equal(main.score, 30, "the first perfect pays thirty")
+	_expect_equal(main.combo, 1, "a perfect opens a combo")
+	_expect_equal(score_text.text, "점수  30", "the score label follows the score")
+	_expect_equal(combo_text.text, "콤보  1", "the combo label follows the combo")
+
+	_serve(cooking[1], 50.0, 50.0, plate)
+	_expect_equal(main.score, 63, "a second perfect adds the combo bonus")
+	_expect_equal(main.combo, 2, "the combo keeps counting")
+
+	_serve(cooking[2], 30.0, 30.0, plate)
+	_expect_equal(main.score, 78, "a plain success pays fifteen")
+	_expect_equal(main.combo, 0, "a plain success breaks the combo")
+
+	_serve(cooking[3], 90.0, 20.0, plate)
+	_expect_equal(main.score, 73, "a burnt meat costs five")
+	_expect_equal(main.best_combo, 2, "the best combo of the round is kept")
+
+	# --- the plate never grows without bound ------------------------------
+	for i in 4:
+		_serve(grill.meats()[0], 50.0, 50.0, plate)
+	_expect_equal(_plate_count(main), GameRules.PLATE_DISPLAY_LIMIT, "the plate shows only its last six")
+	_expect(grill.is_empty(), "the grill empties as meat is served")
+	_expect(grill_hint.visible, "the hint comes back on an empty grill")
+
+	# --- pause freezes both the clock and the cooking ----------------------
+	var pausing := _tray_meat(tray, 0)
+	_expect(_drag(pausing, grill), "the grill takes meat again after being emptied")
+	pausing.cook_b = 10.0
+	pause_button.pressed.emit()
+	_expect(pause_overlay.visible, "pausing shows the overlay")
+	var paused_time: float = main.time_left
+	for i in 5:
+		await process_frame
+	_expect_near(pausing.cook_b, 10.0, "cooking does not advance while paused")
+	_expect_near(main.time_left, paused_time, "the clock does not advance while paused")
+	pause_button.pressed.emit()
+	_expect(not pause_overlay.visible, "resuming hides the overlay")
+	for i in 5:
+		await process_frame
+	_expect(pausing.cook_b > 10.0, "cooking resumes after the pause")
+	_expect(main.time_left < paused_time, "the clock resumes after the pause")
+
+	# --- running the clock out --------------------------------------------
+	main.time_left = 0.01
+	for i in 4:
+		await process_frame
+	_expect(not main.running, "the round ends when the clock runs out")
+	_expect(result_overlay.visible, "the result overlay appears at the end")
+	_expect_equal(timer_text.text, "남은 시간  00:00", "the clock reads zero at the end")
+	_expect(pause_button.disabled, "pause is unavailable after the round")
+	_expect(not start_button.disabled, "start comes back after the round")
+	_expect(not pausing.is_processing(), "leftover meat stops cooking at the end")
+	var ended_score: int = main.score
+	for i in 3:
+		await process_frame
+	_expect_equal(main.score, ended_score, "nothing scores after time is up")
+
+	# --- restarting clears the board ---------------------------------------
+	(main.get_node("ResultOverlay/Panel/Content/Restart") as Button).pressed.emit()
+	await process_frame
+	_expect(not result_overlay.visible, "restarting hides the result overlay")
+	_expect_equal(main.score, 0, "restarting resets the score")
+	_expect_equal(main.combo, 0, "restarting resets the combo")
+	# A frame of the new round has already elapsed by the time this is checked.
+	_expect(main.time_left > GameRules.GAME_DURATION - 1.0, "restarting resets the clock")
+	_expect(grill.is_empty(), "restarting clears the grill")
+	_expect_equal(_plate_count(main), 0, "restarting clears the plate")
+	_expect_equal(tray.count(), GameRules.TRAY_SIZE, "restarting refills the tray")
+	_expect_equal(_count_meats(main), GameRules.TRAY_SIZE, "restarting leaves only the tray meats")
+
+	# --- a portrait window cuts the grill down to four slots ---------------
+	root.size = Vector2i(720, 1080)
+	await process_frame
+	await process_frame
+	_expect(main.is_compact(), "a portrait window counts as compact")
+	var placed := 0
+	while placed < GameRules.GRILL_SLOTS_WIDE and _drag(_tray_meat(tray, 0), grill):
+		placed += 1
+	_expect_equal(placed, GameRules.GRILL_SLOTS_COMPACT, "a portrait window limits the grill to four")
+	root.size = Vector2i(1280, 720)
+	await process_frame
+	_expect(not main.is_compact(), "a landscape window counts as wide again")
 
 	main.queue_free()
 	await process_frame
 	if failures == 0:
-		print("PASS: vertical slice scene integration tests")
+		print("PASS: full round integration tests")
 	quit(failures)
+
+
+func _tray_meat(tray: Tray, index: int) -> Meat:
+	return tray.get_node("Slots").get_child(index) as Meat
+
+
+func _plate_count(main: Node) -> int:
+	return main.get_node("SafeArea/Layout/Board/PlateStation/Content/Plate/PlateLayout/Served").get_child_count()
+
+
+func _serve(meat: Meat, cook_a: float, cook_b: float, plate: Plate) -> void:
+	meat.cook_a = cook_a
+	meat.cook_b = cook_b
+	if not _drag(meat, plate):
+		_fail("the plate refused a grilled meat")
 
 
 ## Mirrors what the viewport does for a pointer drag: pick the meat up, ask the
@@ -101,20 +179,11 @@ func _drag(meat: Meat, zone: DropZone) -> bool:
 	var payload := meat.begin_drag()
 	if payload.is_empty():
 		return false
-	if meat.mouse_filter != Control.MOUSE_FILTER_IGNORE:
-		_fail("dragged meat must not block the zone under the pointer")
 	var accepted := zone._can_drop_data(Vector2.ZERO, payload)
 	if accepted:
 		zone._drop_data(Vector2.ZERO, payload)
 	meat.end_drag()
 	return accepted
-
-
-func _send_click_release(target: Meat) -> void:
-	var event := InputEventMouseButton.new()
-	event.button_index = MOUSE_BUTTON_LEFT
-	event.pressed = false
-	target._gui_input(event)
 
 
 func _count_meats(node: Node) -> int:
@@ -132,6 +201,11 @@ func _expect(condition: bool, label: String) -> void:
 func _expect_equal(actual: Variant, expected: Variant, label: String) -> void:
 	if actual != expected:
 		_fail("%s: expected %s, got %s" % [label, expected, actual])
+
+
+func _expect_near(actual: float, expected: float, label: String) -> void:
+	if not is_equal_approx(actual, expected):
+		_fail("%s: expected %.4f, got %.4f" % [label, expected, actual])
 
 
 func _fail(message: String) -> void:

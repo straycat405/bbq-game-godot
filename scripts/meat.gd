@@ -18,6 +18,7 @@ var state: StringName = STATE_TRAY
 var visible_face: StringName = FACE_A
 var cook_a := 0.0
 var cook_b := 0.0
+var cook_rate := GameRules.COOK_RATE_NORMAL
 
 var _dragging := false
 
@@ -29,7 +30,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	advance_cooking(delta)
+	advance_cooking(delta, cook_rate)
 
 
 func advance_cooking(delta: float, rate: float = GameRules.COOK_RATE_NORMAL) -> void:

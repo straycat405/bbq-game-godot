@@ -2,8 +2,9 @@ class_name DropZone
 extends Control
 
 
-## Emitted with the dragged meat once this zone has taken its drop.
-signal meat_dropped(meat)
+## Emitted with the dragged meat and the drop point, in this zone's local
+## coordinates, once the zone has taken the drop.
+signal meat_dropped(meat, at_position)
 
 const HOVER_MODULATE := Color(1.14, 1.1, 1.04, 1)
 
@@ -22,16 +23,21 @@ func accepts_payload(data: Variant) -> bool:
 	var meat: Variant = payload.get("meat")
 	if not (meat is Object) or not is_instance_valid(meat):
 		return false
-	return accepted_states.has(String(payload.get("state", "")))
+	return accepts_state(String(payload.get("state", "")))
+
+
+## Overridden by zones that also have room to run out of.
+func accepts_state(state: String) -> bool:
+	return accepted_states.has(state)
 
 
 func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 	return accepts_payload(data)
 
 
-func _drop_data(_at_position: Vector2, data: Variant) -> void:
+func _drop_data(at_position: Vector2, data: Variant) -> void:
 	if accepts_payload(data):
-		meat_dropped.emit((data as Dictionary)["meat"])
+		meat_dropped.emit((data as Dictionary)["meat"], at_position)
 
 
 func _notification(what: int) -> void:
